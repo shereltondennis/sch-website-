@@ -56,40 +56,12 @@ a {
   clip-path: polygon(0 0, 100% 0, 91% 100%, 0 100%);
 }
 
-.seal {
-  display: grid;
+.brand-logo {
+  display: block;
   flex: 0 0 150px;
   width: 150px;
-  aspect-ratio: 1;
-  place-items: center;
-  border: 8px solid #d5d4ce;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 25%, #f5f2e7, #8f9697 62%, #3d4a53 70%, #d7d4ca 74%);
-  box-shadow: 0 4px 10px #001b31aa, inset 0 0 0 3px #707c83;
-}
-
-.seal-ring {
-  display: grid;
-  width: 78%;
-  aspect-ratio: 1;
-  place-items: center;
-  border: 3px solid #93a1a8;
-  border-radius: 50%;
-  background: radial-gradient(circle, #78909d 0, #173f5c 56%, #081f33 100%);
-  box-shadow: inset 0 0 12px #000b12;
-}
-
-.seal-mark {
-  display: grid;
-  width: 56px;
-  height: 56px;
-  place-items: center;
-  border: 3px solid #d2e0e5;
-  border-radius: 15px;
-  color: #e3edf0;
-  font-size: 19px;
-  font-weight: 900;
-  transform: rotate(-12deg);
+  height: 150px;
+  object-fit: contain;
 }
 
 .brand-copy {
@@ -565,16 +537,10 @@ a {
     clip-path: none;
   }
 
-  .seal {
+  .brand-logo {
     flex-basis: 92px;
     width: 92px;
-    border-width: 5px;
-  }
-
-  .seal-mark {
-    width: 38px;
-    height: 38px;
-    font-size: 14px;
+    height: 92px;
   }
 
   .brand-name {
@@ -733,17 +699,10 @@ a {
     padding: 15px 12px;
   }
 
-  .seal {
+  .brand-logo {
     flex-basis: 70px;
     width: 70px;
-    border-width: 4px;
-  }
-
-  .seal-mark {
-    width: 30px;
-    height: 30px;
-    border-width: 2px;
-    font-size: 11px;
+    height: 70px;
   }
 
   .brand-name {
