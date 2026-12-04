@@ -32,6 +32,7 @@
           <a href="services.html">Services</a>
           <a href="projects.html">Projects</a>
           <a href="#plans">House Plans</a>
+          <a href="#contract">Contract</a>
           <a href="#contact">Contact</a>
         </nav>
       </header>
@@ -182,6 +183,79 @@
         <a class="button button-primary" href="#contact">Ask about a design</a>
       </section>
 
+      <section class="content-section contract-section" id="contract" aria-labelledby="contract-title">
+        <div class="section-heading">
+          <p class="section-kicker">CONSTRUCTION CONTRACT</p>
+          <h2 id="contract-title">Complete your contract online.</h2>
+          <p>Review the company’s original contract sheet, enter your details, then download a completed PDF or share it with the company.</p>
+        </div>
+        <div class="contract-sheet">
+          <div class="contract-sheet-copy">
+            <h3>Company contract sheet</h3>
+            <p>Read the official terms before completing the form. Your details and prices will be written into a copy of the original PDF; the source sheet remains unchanged.</p>
+            <a class="button button-primary" href="documents/construction-contract-sheet.pdf" target="_blank" rel="noopener noreferrer">View / download contract PDF</a>
+            <p class="content-note">The original PDF has preprinted prices and scope. The completed copy replaces those fields with your entries and recalculates the payment percentages. Confirm the final figures and terms with the company before signing.</p>
+            <p class="content-note">Your information stays in this browser until you download or share it. This form does not capture signatures or send anything automatically.</p>
+          </div>
+          <form class="estimate-form contract-form" id="contract-form">
+            <h3 class="form-wide">Contract and client details</h3>
+            <label>Contract number <span>(optional)</span><input name="contractNo" autocomplete="off"></label>
+            <label>Contract date<input name="contractDate" type="date" required></label>
+            <label>Client full name<input name="clientName" autocomplete="name" required></label>
+            <label>Phone / WhatsApp<input name="clientPhone" type="tel" autocomplete="tel" required></label>
+            <label>Email address <span>(optional)</span><input name="clientEmail" type="email" autocomplete="email"></label>
+            <label>Identification <span>(optional)</span><input name="clientId" autocomplete="off"></label>
+            <label class="form-wide">Project / site address<input name="siteAddress" autocomplete="street-address" required></label>
+            <h3 class="form-wide">Project information</h3>
+            <label>Project name<input name="projectName" required></label>
+            <label>Type of project<input name="projectType" required></label>
+            <label class="form-wide">Scope summary<input name="workSummary" maxlength="60" required><span class="field-help">Keep this short to fit the contract table.</span></label>
+            <label class="form-wide">Detailed scope of work<textarea name="scope" rows="4" maxlength="300" required></textarea></label>
+            <label>Start date<input name="startDate" type="date" required></label>
+            <label>Estimated completion date<input name="completionDate" type="date" required></label>
+            <h3 class="form-wide">Contract price and payment</h3>
+            <label>Agreed contract price (US$)<input id="contract-price" name="contractPrice" type="number" min="0.01" step="0.01" inputmode="decimal" required></label>
+            <label>Deposit / initial payment (US$)<input id="contract-deposit" name="deposit" type="number" min="0" step="0.01" inputmode="decimal" required></label>
+            <label>Balance due (US$)<output id="contract-balance" for="contract-price contract-deposit" aria-live="polite">US$0.00</output></label>
+            <label>Total amount in words<input name="amountInWords" maxlength="120" required></label>
+            <label>Payment method
+              <select name="paymentMethod" required>
+                <option value="">Choose a payment method</option>
+                <option>Cash</option>
+                <option>Bank</option>
+                <option>Mobile Money</option>
+                <option>Other</option>
+              </select>
+            </label>
+            <label>Other payment method <span>(if applicable)</span><input name="paymentOther"></label>
+            <label>Late-payment grace period
+              <select name="paymentGraceDays" required>
+                <option value="">Choose 2-5 days</option>
+                <option value="2">2 days</option>
+                <option value="3">3 days</option>
+                <option value="4">4 days</option>
+                <option value="5">5 days</option>
+              </select>
+            </label>
+            <label class="form-wide">Agreed installment / milestone schedule <span>(optional)</span><textarea name="paymentSchedule" rows="3" maxlength="220"></textarea><span class="field-help">Leave blank to keep the company sheet’s existing US$500 / 14-day schedule.</span></label>
+            <fieldset class="form-wide contract-attachments">
+              <legend>Attachments / project documents</legend>
+              <label><input type="checkbox" name="attachments" value="Quotation / Estimate"> Quotation / Estimate</label>
+              <label><input type="checkbox" name="attachments" value="Drawings / Plans"> Drawings / Plans</label>
+              <label><input type="checkbox" name="attachments" value="Bill of Quantities / Material Schedule"> Bill of Quantities / Material Schedule</label>
+              <label><input type="checkbox" name="attachments" value="Payment Schedule"> Payment Schedule</label>
+              <label><input type="checkbox" name="attachments" value="Change Order(s)"> Change Order(s)</label>
+              <label class="attachment-other">Other<input name="otherAttachment"></label>
+            </fieldset>
+            <label class="form-wide">Witness name <span>(optional)</span><input name="witnessName"></label>
+            <p class="field-help form-wide">The PDF will be filled but remains unsigned. Both parties should review and sign the printed copy.</p>
+            <button class="button button-primary form-wide" type="submit">Download filled contract PDF</button>
+            <button class="button button-whatsapp form-wide" id="contract-whatsapp" type="button">Send filled PDF to company WhatsApp</button>
+            <p class="form-status form-wide" id="contract-status" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+      </section>
+
       <section class="estimate-section" id="estimate" aria-labelledby="estimate-title">
         <div class="estimate-intro">
           <p class="section-kicker">START A CONVERSATION</p>
@@ -240,6 +314,7 @@
             <a href="services.html">Services</a>
             <a href="projects.html">Projects</a>
             <a href="#plans">House Plans</a>
+            <a href="#contract">Contract</a>
             <a href="#contact">Contact</a>
           </nav>
         </div>
@@ -248,6 +323,7 @@
         </div>
       </footer>
     </main>
+    <script src="vendor/pdf-lib.min.js"></script>
     <script src="site.js"></script>
   </body>
 </html>

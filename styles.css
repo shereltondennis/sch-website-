@@ -1357,6 +1357,109 @@ a {
   line-height: 1.5;
 }
 
+.estimate-form .form-status[data-error="true"] {
+  color: #a12622;
+}
+
+.contract-section {
+  background: #f2f6f8;
+}
+
+.contract-sheet {
+  display: grid;
+  grid-template-columns: minmax(220px, .7fr) minmax(0, 1.3fr);
+  align-items: start;
+  gap: 28px;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.contract-sheet-copy {
+  padding: 23px;
+  border-left: 4px solid #70a6c6;
+  background: #fff;
+}
+
+.contract-sheet-copy h3,
+.contract-form h3 {
+  margin: 0;
+  color: #15334a;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.contract-sheet-copy p {
+  color: #53636e;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.contract-sheet-copy .content-note {
+  margin-bottom: 0;
+  font-size: 12px;
+}
+
+.contract-form {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.contract-form h3:not(:first-child) {
+  padding-top: 12px;
+  border-top: 1px solid #e1e8ec;
+}
+
+.contract-form output {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  padding: 10px 11px;
+  border: 1px solid #cbd6dd;
+  border-radius: 4px;
+  color: #172f40;
+  background: #f2f6f8;
+  font-size: 13px;
+}
+
+.contract-attachments {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid #cbd6dd;
+  border-radius: 4px;
+}
+
+.contract-attachments legend {
+  padding: 0 5px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.contract-form .contract-attachments label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.contract-attachments input[type="checkbox"] {
+  width: 16px;
+  min-height: 16px;
+  margin: 0;
+}
+
+.contract-attachments .attachment-other {
+  align-items: flex-start;
+  flex-direction: column;
+}
+
+.contract-attachments .attachment-other input {
+  min-height: 36px;
+}
+
 .contact {
   display: block;
   min-height: 0;
@@ -1488,6 +1591,10 @@ a {
   .estimate-intro {
     max-width: 650px;
   }
+
+  .contract-sheet {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 760px) {
@@ -1568,6 +1675,14 @@ a {
   .service-card-grid,
   .value-grid,
   .estimate-form {
+    grid-template-columns: 1fr;
+  }
+
+  .contract-form {
+    grid-template-columns: 1fr;
+  }
+
+  .contract-attachments {
     grid-template-columns: 1fr;
   }
 
