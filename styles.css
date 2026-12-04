@@ -1399,6 +1399,15 @@ a {
   font-size: 12px;
 }
 
+.contract-guidelines {
+  display: grid;
+  gap: 10px;
+  padding-left: 19px;
+  color: #53636e;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 .contract-form {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -1418,6 +1427,35 @@ a {
   color: #172f40;
   background: #f2f6f8;
   font-size: 13px;
+}
+
+.contract-form .contract-field-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #172f40;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.contract-field-title > span:not(.field-number) {
+  color: #667780;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.contract-form .field-number {
+  display: inline-flex;
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: #fff;
+  background: #15334a;
+  font-size: 11px;
+  font-weight: 800;
 }
 
 .contract-attachments {
@@ -1445,6 +1483,13 @@ a {
   font-weight: 500;
 }
 
+.contract-attachments .field-number {
+  flex-basis: 20px;
+  width: 20px;
+  height: 20px;
+  font-size: 10px;
+}
+
 .contract-attachments input[type="checkbox"] {
   width: 16px;
   min-height: 16px;
@@ -1456,8 +1501,50 @@ a {
   flex-direction: column;
 }
 
+.contract-attachments .attachment-other .field-number {
+  flex: 0 0 20px;
+}
+
+.contract-attachments .attachment-other-title {
+  color: #172f40;
+  font-size: 12px;
+  font-weight: 500;
+}
+
 .contract-attachments .attachment-other input {
   min-height: 36px;
+}
+
+.contract-signatures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid #cbd6dd;
+  border-radius: 4px;
+}
+
+.contract-signatures legend {
+  padding: 0 5px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.contract-signatures > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #172f40;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.contract-signatures .field-number {
+  flex-basis: 20px;
+  width: 20px;
+  height: 20px;
+  font-size: 10px;
 }
 
 .contact {
@@ -1683,6 +1770,10 @@ a {
   }
 
   .contract-attachments {
+    grid-template-columns: 1fr;
+  }
+
+  .contract-signatures {
     grid-template-columns: 1fr;
   }
 

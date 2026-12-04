@@ -138,35 +138,15 @@ if (contractForm) {
     window.setTimeout(() => URL.revokeObjectURL(fileUrl), 1000);
   }
 
-  function drawField(page, text, x, y, width, height, font, color, label) {
-    if (!text) return;
-
-    const white = PDFLib.rgb(1, 1, 1);
-    page.drawRectangle({ x, y, width, height, color: white });
-
-    let size = 8;
-    while (size >= 5 && font.widthOfTextAtSize(text, size) > width - 5) {
-      size -= 0.25;
-    }
-    if (font.widthOfTextAtSize(text, size) > width - 5) {
-      throw new Error(`${label} is too long to fit in the contract PDF. Shorten it and try again.`);
-    }
-
-    page.drawText(text, {
-      x: x + 2,
-      y: y + (height - size) / 2 + 1,
-      size,
-      font,
-      color
-    });
-  }
-
-  function wrapPdfText(text, font, size, width) {
-    const words = text.trim().split(/\s+/);
+  function wrapPdfText(text, font, size, width, label) {
+    const words = String(text).trim().split(/\s+/).filter(Boolean);
     const lines = [];
     let line = "";
 
     for (const word of words) {
+      if (font.widthOfTextAtSize(word, size) > width) {
+        throw new Error(`${label} contains a word that is too long for the contract PDF.`);
+      }
       const candidate = line ? `${line} ${word}` : word;
       if (line && font.widthOfTextAtSize(candidate, size) > width) {
         lines.push(line);
@@ -179,159 +159,472 @@ if (contractForm) {
     return lines;
   }
 
-  function drawParagraph(page, text, x, y, width, height, font, color, label, cover = true) {
-    if (!text) return;
-
-    let size = 8;
+  function drawTextBlock(page, text, x, y, width, height, font, color, label, startingSize = 8.5) {
+    let size = startingSize;
     let lines = [];
-    while (size >= 5) {
-      lines = wrapPdfText(text, font, size, width - 5);
-      if (lines.length * size * 1.2 <= height - 4) break;
+    let lineHeight = size * 1.25;
+
+    while (size >= 5.5) {
+      lines = wrapPdfText(text, font, size, width, label);
+      lineHeight = size * 1.25;
+      if (lines.length * lineHeight <= height + 1) break;
       size -= 0.25;
     }
-    if (lines.length * size * 1.2 > height - 4) {
-      throw new Error(`${label} is too long for the contract PDF. Shorten it and try again.`);
+    if (lines.length * lineHeight > height + 1) {
+      throw new Error(`${label} is too long to fit in the contract PDF. Shorten it and try again.`);
     }
 
-    if (cover) {
-      page.drawRectangle({
+    lines.forEach((line, index) => {
+      page.drawText(line, {
         x,
-        y,
-        width,
-        height,
-        color: PDFLib.rgb(1, 1, 1)
+        y: y + height - size - index * lineHeight,
+        size,
+        font,
+        color
       });
-    }
-    page.drawText(lines.join("\n"), {
-      x: x + 2,
-      y: y + height - size - 2,
-      size,
-      lineHeight: size * 1.2,
-      font,
-      color
     });
   }
 
-  function drawContractOnPdf(pdf, data, regularFont, boldFont) {
-    const ink = PDFLib.rgb(0.08, 0.1, 0.12);
-    const navy = PDFLib.rgb(0.08, 0.28, 0.43);
-    const pages = pdf.getPages();
-    const page1 = pages[0];
-    const page2 = pages[1];
-    const page5 = pages[4];
+  function drawContractBadge(page, number, centerX, centerY, boldFont, colors) {
+    const size = 14;
+    const textSize = 6.5;
+    const text = String(number);
+    page.drawCircle({ x: centerX, y: centerY, size: size / 2, color: colors.navy });
+    page.drawText(text, {
+      x: centerX - boldFont.widthOfTextAtSize(text, textSize) / 2,
+      y: centerY - textSize / 2 + 1,
+      size: textSize,
+      font: boldFont,
+      color: colors.white
+    });
+  }
+
+  function drawContractHeader(page, pageNumber, logo, regularFont, boldFont, colors) {
+    page.drawRectangle({ x: 0, y: 0, width: 612, height: 792, color: colors.white });
+    page.drawRectangle({ x: 0, y: 730, width: 612, height: 62, color: colors.navy });
+    page.drawRectangle({ x: 0, y: 724, width: 612, height: 6, color: colors.orange });
+    page.drawImage(logo, { x: 46, y: 738, width: 46, height: 46 });
+    page.drawText("SMART CONSTRUCTION HUB", {
+      x: 103,
+      y: 769,
+      size: 14,
+      font: boldFont,
+      color: colors.white
+    });
+    page.drawText("BUILDING YOUR HOME UP TO STANDARD", {
+      x: 104,
+      y: 756,
+      size: 7,
+      font: boldFont,
+      color: colors.pale
+    });
+    page.drawText("Tissue Factory, Bernard Farm, Paynesville City, Monrovia, Liberia", {
+      x: 104,
+      y: 744,
+      size: 7,
+      font: regularFont,
+      color: colors.white
+    });
+    page.drawText("WhatsApp: +231 888 827 060  |  smartconstructionhub@gmail.com", {
+      x: 104,
+      y: 733,
+      size: 7,
+      font: regularFont,
+      color: colors.white
+    });
+    page.drawLine({
+      start: { x: 48, y: 47 },
+      end: { x: 564, y: 47 },
+      thickness: 0.7,
+      color: colors.line
+    });
+    page.drawText("Review all terms and sign the printed contract before work begins.", {
+      x: 48,
+      y: 30,
+      size: 7,
+      font: regularFont,
+      color: colors.muted
+    });
+    page.drawText(`Page ${pageNumber} of 3`, {
+      x: 514,
+      y: 30,
+      size: 7,
+      font: regularFont,
+      color: colors.muted
+    });
+  }
+
+  function drawContractTitle(page, title, subtitle, regularFont, boldFont, colors) {
+    page.drawText(title, {
+      x: 48,
+      y: 697,
+      size: 16,
+      font: boldFont,
+      color: colors.navy
+    });
+    if (subtitle) {
+      page.drawText(subtitle, {
+        x: 48,
+        y: 680,
+        size: 8,
+        font: regularFont,
+        color: colors.muted
+      });
+    }
+  }
+
+  function drawContractSection(page, title, y, boldFont, colors) {
+    page.drawRectangle({ x: 48, y, width: 516, height: 18, color: colors.lightBlue });
+    page.drawText(title, {
+      x: 57,
+      y: y + 5,
+      size: 8,
+      font: boldFont,
+      color: colors.navy
+    });
+  }
+
+  function drawContractField(page, field, regularFont, boldFont, colors) {
+    const { number, label, value, x, y, width, height } = field;
+    page.drawRectangle({
+      x,
+      y,
+      width,
+      height,
+      color: colors.white,
+      borderColor: colors.line,
+      borderWidth: 0.8
+    });
+    drawContractBadge(page, number, x + 15, y + height - 14, boldFont, colors);
+    page.drawText(label, {
+      x: x + 27,
+      y: y + height - 16,
+      size: 7.2,
+      font: boldFont,
+      color: colors.navy
+    });
+    drawTextBlock(
+      page,
+      value || "Not provided",
+      x + 10,
+      y + 4,
+      width - 20,
+      height - 24,
+      regularFont,
+      colors.ink,
+      label
+    );
+  }
+
+  function drawContractAmount(page, number, label, value, x, y, width, boldFont, colors) {
+    page.drawRectangle({
+      x,
+      y,
+      width,
+      height: 45,
+      color: colors.lightBlue,
+      borderColor: colors.line,
+      borderWidth: 0.8
+    });
+    drawContractBadge(page, number, x + 15, y + 32, boldFont, colors);
+    page.drawText(label, {
+      x: x + 27,
+      y: y + 29,
+      size: 7.2,
+      font: boldFont,
+      color: colors.navy
+    });
+    page.drawText(value, {
+      x: x + 12,
+      y: y + 10,
+      size: 10.5,
+      font: boldFont,
+      color: colors.ink
+    });
+  }
+
+  function drawContractAttachment(page, number, label, checked, x, y, regularFont, boldFont, colors) {
+    page.drawRectangle({
+      x,
+      y,
+      width: 250,
+      height: 34,
+      color: colors.white,
+      borderColor: colors.line,
+      borderWidth: 0.8
+    });
+    drawContractBadge(page, number, x + 15, y + 17, boldFont, colors);
+    page.drawRectangle({
+      x: x + 31,
+      y: y + 11,
+      width: 12,
+      height: 12,
+      borderColor: colors.navy,
+      borderWidth: 0.8
+    });
+    if (checked) {
+      page.drawText("X", {
+        x: x + 33,
+        y: y + 13,
+        size: 8,
+        font: boldFont,
+        color: colors.navy
+      });
+    }
+    drawTextBlock(page, label, x + 50, y + 7, 190, 20, regularFont, colors.ink, "Attachment", 8);
+  }
+
+  function drawPrintedSignatureField(page, number, label, value, x, y, width, regularFont, boldFont, colors) {
+    drawContractBadge(page, number, x + 8, y + 6, boldFont, colors);
+    page.drawText(label, {
+      x: x + 21,
+      y: y + 3,
+      size: 7,
+      font: boldFont,
+      color: colors.navy
+    });
+    drawTextBlock(page, value || "Not provided", x + 95, y, width - 102, 14, regularFont, colors.ink, label, 7.5);
+  }
+
+  function drawSignatureArea(page, number, label, x, y, width, boldFont, colors) {
+    drawContractBadge(page, number, x + 10, y + 27, boldFont, colors);
+    page.drawText(label, {
+      x: x + 23,
+      y: y + 24,
+      size: 7,
+      font: boldFont,
+      color: colors.navy
+    });
+    page.drawLine({
+      start: { x: x + 10, y: y + 8 },
+      end: { x: x + width - 10, y: y + 8 },
+      thickness: 0.7,
+      color: colors.muted
+    });
+  }
+
+  async function createContractPdf(data) {
+    if (!window.PDFLib) {
+      throw new Error("The PDF generation library did not load. Refresh the page and try again.");
+    }
+    const logoResponse = await fetch("images/logo.png");
+    if (!logoResponse.ok) {
+      throw new Error("The company logo could not be loaded for the contract PDF.");
+    }
+
+    const pdf = await PDFLib.PDFDocument.create();
+    pdf.setTitle(`Construction Contract - ${data.clientName}`);
+    pdf.setAuthor("Smart Construction Hub");
+    pdf.setSubject("Construction contract");
+    const logo = await pdf.embedPng(await logoResponse.arrayBuffer());
+    const regularFont = await pdf.embedFont(PDFLib.StandardFonts.Helvetica);
+    const boldFont = await pdf.embedFont(PDFLib.StandardFonts.HelveticaBold);
+    const colors = {
+      navy: PDFLib.rgb(0.06, 0.23, 0.36),
+      orange: PDFLib.rgb(0.78, 0.35, 0.09),
+      pale: PDFLib.rgb(0.78, 0.88, 0.94),
+      lightBlue: PDFLib.rgb(0.93, 0.96, 0.98),
+      ink: PDFLib.rgb(0.1, 0.13, 0.16),
+      muted: PDFLib.rgb(0.38, 0.44, 0.48),
+      line: PDFLib.rgb(0.78, 0.83, 0.87),
+      white: PDFLib.rgb(1, 1, 1)
+    };
+    const pages = [1, 2, 3].map(pageNumber => {
+      const page = pdf.addPage([612, 792]);
+      drawContractHeader(page, pageNumber, logo, regularFont, boldFont, colors);
+      return page;
+    });
+    const [page1, page2, page3] = pages;
     const amount = value => new Intl.NumberFormat("en-US", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
+      style: "currency",
+      currency: "USD",
+      minimumFractionDigits: 2
     }).format(value);
     const depositPercent = (data.deposit / data.contractPrice * 100).toFixed(2);
     const balancePercent = (data.balance / data.contractPrice * 100).toFixed(2);
 
-    drawField(page1, data.contractNo, 228, 566, 98, 13, regularFont, ink, "Contract number");
-    drawField(page1, formatDate(data.contractDate), 359, 566, 99, 13, regularFont, ink, "Contract date");
-
-    [
-      [data.clientName, 393, "Client name"],
-      [data.clientPhone, 375, "Client phone"],
-      [data.clientEmail, 357, "Client email"],
-      [data.siteAddress, 338, "Project address"],
-      [data.clientId, 320, "Client identification"]
-    ].forEach(([text, y, label]) => {
-      drawField(page1, text, 311, y, 229, 15, regularFont, ink, label);
-    });
-
-    [
-      [data.projectName, 282, "Project name"],
-      [data.projectType, 264, "Project type"],
-      [data.workSummary, 246, "Scope summary"],
-      [formatDate(data.startDate), 227, "Start date"],
-      [formatDate(data.completionDate), 209, "Estimated completion date"]
-    ].forEach(([text, y, label]) => {
-      drawField(page1, text, 311, y, 229, 15, regularFont, ink, label);
-    });
-
-    drawParagraph(page1, data.scope, 50, 82, 512, 42, regularFont, navy, "Detailed scope of work");
-
-    drawField(page2, `US$ ${amount(data.contractPrice)}`, 305, 703, 228, 14, regularFont, ink, "Agreed contract price");
-    drawField(page2, `US$ ${amount(data.deposit)}`, 305, 685, 228, 14, regularFont, ink, "Deposit");
-    drawField(page2, `US$ ${amount(data.balance)}`, 305, 667, 228, 14, regularFont, ink, "Balance due");
-
-    const paymentCheckboxes = {
-      Cash: 312,
-      Bank: 353,
-      "Mobile Money": 389,
-      Other: 462
-    };
-    const paymentX = paymentCheckboxes[data.paymentMethod];
-    if (paymentX !== undefined) {
-      page2.drawText("X", { x: paymentX, y: 651, size: 6, font: boldFont, color: ink });
-    }
-    if (data.paymentMethod === "Other") {
-      drawField(page2, data.paymentOther, 484, 649, 48, 12, regularFont, ink, "Other payment method");
-    }
-
-    drawField(page2, `$ ${amount(data.contractPrice)}`, 164, 616, 70, 11, regularFont, ink, "Contract price amount");
-    drawField(page2, data.amountInWords, 262, 616, 226, 11, regularFont, ink, "Contract price in words");
-    drawField(page2, data.paymentGraceDays, 326, 606, 43, 10, regularFont, ink, "Late-payment grace period");
-
-    drawField(
-      page2,
-      `After the first deposit, the remaining balance (${balancePercent}%) of US$ ${amount(data.balance)} shall be paid as agreed below.`,
-      50,
-      562,
-      512,
-      14,
+    drawContractTitle(
+      page1,
+      "CONSTRUCTION CONTRACT AGREEMENT",
+      "This agreement is between Smart Construction Hub (the Contractor) and the client identified below.",
       regularFont,
-      ink,
-      "Balance payment term"
+      boldFont,
+      colors
     );
-    if (data.paymentSchedule) {
-      drawParagraph(page2, `Installment schedule: ${data.paymentSchedule}`, 50, 531, 512, 31, regularFont, ink, "Installment schedule");
-    }
+    drawContractField(page1, {
+      number: 1,
+      label: "Contract number",
+      value: data.contractNo || "To be assigned by the company",
+      x: 48,
+      y: 638,
+      width: 250,
+      height: 34
+    }, regularFont, boldFont, colors);
+    drawContractField(page1, {
+      number: 2,
+      label: "Contract date",
+      value: formatDate(data.contractDate),
+      x: 314,
+      y: 638,
+      width: 250,
+      height: 34
+    }, regularFont, boldFont, colors);
 
-    drawField(page2, `${depositPercent}%`, 218, 483, 120, 15, regularFont, ink, "Deposit percentage");
-    drawField(page2, `$ ${amount(data.deposit)}`, 340, 483, 172, 15, regularFont, ink, "Deposit amount");
-    drawField(page2, `${balancePercent}%`, 218, 464, 120, 15, regularFont, ink, "Balance percentage");
-    drawField(page2, `$ ${amount(data.balance)}`, 340, 464, 172, 15, regularFont, ink, "Balance amount");
+    drawContractSection(page1, "1. CLIENT INFORMATION", 609, boldFont, colors);
+    [
+      [3, "Client full name", data.clientName, 48, 563, 250],
+      [4, "Phone / WhatsApp", data.clientPhone, 314, 563, 250],
+      [5, "Email address", data.clientEmail || "Not provided", 48, 523, 250],
+      [6, "Identification", data.clientId || "Not provided", 314, 523, 250],
+      [7, "Project / site address", data.siteAddress, 48, 471, 516]
+    ].forEach(([number, label, value, x, y, width]) => {
+      const height = number === 7 ? 44 : 36;
+      drawContractField(page1, { number, label, value, x, y, width, height }, regularFont, boldFont, colors);
+    });
 
-    const attachmentRows = [
-      ["Quotation / Estimate", 550],
-      ["Drawings / Plans", 529],
-      ["Bill of Quantities / Material Schedule", 508],
-      ["Payment Schedule", 487],
-      ["Change Order(s)", 466]
+    drawContractSection(page1, "2. PROJECT INFORMATION", 443, boldFont, colors);
+    [
+      [8, "Project name", data.projectName, 48, 397, 250],
+      [9, "Type of project", data.projectType, 314, 397, 250],
+      [10, "Scope summary", data.workSummary, 48, 357, 516],
+      [12, "Start date", formatDate(data.startDate), 48, 317, 250],
+      [13, "Estimated completion date", formatDate(data.completionDate), 314, 317, 250],
+      [11, "Detailed scope of work", data.scope, 48, 183, 516]
+    ].forEach(([number, label, value, x, y, width]) => {
+      const height = number === 11 ? 118 : 36;
+      drawContractField(page1, { number, label, value, x, y, width, height }, regularFont, boldFont, colors);
+    });
+
+    drawContractTitle(
+      page2,
+      "PRICE, PAYMENT & CONTRACT TERMS",
+      "Amounts are shown in United States dollars (US$).",
+      regularFont,
+      boldFont,
+      colors
+    );
+    drawContractSection(page2, "3. CONTRACT PRICE AND PAYMENT", 653, boldFont, colors);
+    drawContractAmount(page2, 14, "Agreed contract price", amount(data.contractPrice), 48, 594, 160, boldFont, colors);
+    drawContractAmount(page2, 15, "Deposit / initial payment", `${amount(data.deposit)} / ${depositPercent}%`, 226, 594, 160, boldFont, colors);
+    drawContractAmount(page2, 16, "Balance due", `${amount(data.balance)} / ${balancePercent}%`, 404, 594, 160, boldFont, colors);
+    [
+      [17, "Total amount in words", data.amountInWords, 48, 543, 516, 42],
+      [18, "Payment method", data.paymentMethod, 48, 495, 250, 40],
+      [19, "Other payment method", data.paymentOther || "Not applicable", 314, 495, 250, 40],
+      [20, "Late-payment grace period", `${data.paymentGraceDays} days`, 48, 447, 250, 40],
+      [
+        21,
+        "Agreed installment / milestone schedule",
+        data.paymentSchedule || "US$500 every 14 days after the deposit until the remaining balance is paid (company default schedule).",
+        48,
+        346,
+        516,
+        86
+      ]
+    ].forEach(([number, label, value, x, y, width, height = 40]) => {
+      drawContractField(page2, { number, label, value, x, y, width, height }, regularFont, boldFont, colors);
+    });
+
+    drawContractSection(page2, "4. SCOPE, SCHEDULE AND PAYMENT CONDITIONS", 318, boldFont, colors);
+    const terms = [
+      "The agreed work is limited to the scope above and any attachments selected on page 3. Additional work must be approved as a change order and its price agreed separately before it begins.",
+      "The estimated completion date may be adjusted for weather, material-supply delays, or approved change orders.",
+      `The client will pay the deposit and remaining balance using the method and schedule above. A grace period of ${data.paymentGraceDays} days applies to late payments. Both parties should review all amounts and terms before signing.`
     ];
-    for (const [label, y] of attachmentRows) {
-      if (data.attachments.includes(label)) {
-        page5.drawText("X", { x: 52, y, size: 7, font: boldFont, color: ink });
-      }
-    }
-    if (data.otherAttachment) {
-      page5.drawText("X", { x: 52, y: 445, size: 7, font: boldFont, color: ink });
-      drawField(page5, data.otherAttachment, 82, 443, 426, 11, regularFont, ink, "Other attachment");
+    let termY = 250;
+    for (const [index, term] of terms.entries()) {
+      drawTextBlock(page2, `${index + 1}. ${term}`, 58, termY, 494, 52, regularFont, colors.ink, "Contract condition", 8.5);
+      termY -= 57;
     }
 
-    drawField(page5, data.clientName, 310, 338, 228, 13, regularFont, ink, "Client signature name");
-    drawField(page5, formatDate(data.contractDate), 310, 300, 228, 13, regularFont, ink, "Client signature date");
-    drawField(page5, data.clientPhone, 310, 281, 228, 13, regularFont, ink, "Client signature phone");
-    drawField(page5, data.witnessName, 310, 263, 228, 13, regularFont, ink, "Witness name");
-  }
+    drawContractTitle(
+      page3,
+      "ATTACHMENTS & SIGNATURES",
+      "Check the documents included with this agreement. Signatures are completed after review.",
+      regularFont,
+      boldFont,
+      colors
+    );
+    drawContractSection(page3, "5. ATTACHMENTS / PROJECT DOCUMENTS", 652, boldFont, colors);
+    const attachmentRows = [
+      [22, "Quotation / Estimate", data.attachments.includes("Quotation / Estimate")],
+      [23, "Drawings / Plans", data.attachments.includes("Drawings / Plans")],
+      [24, "Bill of Quantities / Material Schedule", data.attachments.includes("Bill of Quantities / Material Schedule")],
+      [25, "Payment Schedule", data.attachments.includes("Payment Schedule")],
+      [26, "Change Order(s)", data.attachments.includes("Change Order(s)")],
+      [27, `Other: ${data.otherAttachment || "None listed"}`, Boolean(data.otherAttachment)]
+    ];
+    attachmentRows.forEach(([number, label, checked], index) => {
+      const columnX = index % 2 === 0 ? 48 : 314;
+      const rowY = 605 - Math.floor(index / 2) * 42;
+      drawContractAttachment(page3, number, label, checked, columnX, rowY, regularFont, boldFont, colors);
+    });
+    drawContractField(page3, {
+      number: 28,
+      label: "Witness name",
+      value: data.witnessName || "Not provided",
+      x: 48,
+      y: 459,
+      width: 516,
+      height: 38
+    }, regularFont, boldFont, colors);
 
-  async function createContractCopy(data) {
-    if (!window.PDFLib) {
-      throw new Error("The PDF editing library did not load. Check your internet connection and try again.");
-    }
-    const response = await fetch("documents/construction-contract-sheet.pdf");
-    if (!response.ok) {
-      throw new Error("The original company contract PDF could not be loaded.");
-    }
+    drawContractSection(page3, "6. SIGNATURES (COMPLETE AFTER REVIEW)", 430, boldFont, colors);
+    page3.drawText("This contract is unsigned. The client and company should sign and date it after reviewing all pages.", {
+      x: 48,
+      y: 414,
+      size: 7.5,
+      font: regularFont,
+      color: colors.muted
+    });
+    page3.drawRectangle({
+      x: 48,
+      y: 112,
+      width: 250,
+      height: 286,
+      color: colors.white,
+      borderColor: colors.line,
+      borderWidth: 0.8
+    });
+    page3.drawRectangle({
+      x: 314,
+      y: 112,
+      width: 250,
+      height: 286,
+      color: colors.white,
+      borderColor: colors.line,
+      borderWidth: 0.8
+    });
+    page3.drawText("CLIENT AND WITNESS", {
+      x: 60,
+      y: 380,
+      size: 8,
+      font: boldFont,
+      color: colors.navy
+    });
+    drawPrintedSignatureField(page3, 3, "Client name", data.clientName, 60, 350, 226, regularFont, boldFont, colors);
+    drawPrintedSignatureField(page3, 4, "Phone / WhatsApp", data.clientPhone, 60, 326, 226, regularFont, boldFont, colors);
+    drawPrintedSignatureField(page3, 28, "Witness name", data.witnessName, 60, 302, 226, regularFont, boldFont, colors);
+    drawSignatureArea(page3, 29, "Client signature", 60, 257, 226, boldFont, colors);
+    drawSignatureArea(page3, 30, "Client signing date", 60, 213, 226, boldFont, colors);
+    drawSignatureArea(page3, 33, "Witness signature", 60, 169, 226, boldFont, colors);
+    page3.drawText("SMART CONSTRUCTION HUB", {
+      x: 326,
+      y: 380,
+      size: 8,
+      font: boldFont,
+      color: colors.navy
+    });
+    page3.drawText("Authorized company representative", {
+      x: 326,
+      y: 353,
+      size: 7,
+      font: regularFont,
+      color: colors.ink
+    });
+    drawSignatureArea(page3, 31, "Company representative signature", 326, 300, 226, boldFont, colors);
+    drawSignatureArea(page3, 32, "Company signing date", 326, 244, 226, boldFont, colors);
 
-    const pdf = await PDFLib.PDFDocument.load(await response.arrayBuffer());
-    if (pdf.getPageCount() !== 5) {
-      throw new Error("The company contract PDF has changed; the fillable field layout needs to be updated.");
-    }
-    const regularFont = await pdf.embedFont(PDFLib.StandardFonts.Helvetica);
-    const boldFont = await pdf.embedFont(PDFLib.StandardFonts.HelveticaBold);
-    drawContractOnPdf(pdf, data, regularFont, boldFont);
     const pdfBytes = await pdf.save();
     return new File([pdfBytes], getContractFilename(data.clientName), {
       type: "application/pdf"
@@ -358,13 +651,13 @@ if (contractForm) {
     validateContractDates();
     if (!contractForm.reportValidity()) return;
 
-    setContractStatus("Filling in your contract PDF...");
+    setContractStatus("Preparing your custom contract PDF...");
     try {
-      const file = await createContractCopy(getContractData());
+      const file = await createContractPdf(getContractData());
       downloadFile(file);
-      setContractStatus("Your filled contract PDF has been downloaded. It is unsigned; review and sign it with the company.");
+      setContractStatus("Your custom contract PDF has been downloaded. It is unsigned; review and sign it with the company.");
     } catch (error) {
-      setContractStatus(`Unable to create the filled contract PDF: ${error.message}`, true);
+      setContractStatus(`Unable to create the contract PDF: ${error.message}`, true);
     }
   });
 
@@ -381,9 +674,9 @@ if (contractForm) {
       && navigator.canShare({ files: [sampleFile] });
 
     if (canShareFile) {
-      setContractStatus("Preparing the filled PDF for sharing...");
+      setContractStatus("Preparing your contract PDF for sharing...");
       try {
-        const file = await createContractCopy(data);
+        const file = await createContractPdf(data);
         await navigator.share({
           files: [file],
           title: "Smart Construction Hub contract",
@@ -394,7 +687,7 @@ if (contractForm) {
         if (error.name === "AbortError") {
           setContractStatus("Sharing was cancelled. Your contract has not been sent.");
         } else {
-          setContractStatus(`Unable to share the filled PDF: ${error.message}`, true);
+          setContractStatus(`Unable to share the contract PDF: ${error.message}`, true);
         }
       }
       return;
@@ -406,16 +699,16 @@ if (contractForm) {
       ? "WhatsApp opened with a message draft. Preparing the PDF; attach it and press Send."
       : "Your browser blocked the WhatsApp tab. Preparing the PDF; allow pop-ups, then open the company WhatsApp chat to send it.");
     try {
-      const file = await createContractCopy(data);
+      const file = await createContractPdf(data);
       downloadFile(file);
       setContractStatus(whatsappTab
-        ? "Your filled PDF has been downloaded and WhatsApp is open with a message draft. Attach it and press Send."
-        : "Your filled PDF has been downloaded, but the browser blocked WhatsApp. Open the company WhatsApp chat, attach the PDF, and press Send.");
+        ? "Your contract PDF has been downloaded and WhatsApp is open with a message draft. Attach it and press Send."
+        : "Your contract PDF has been downloaded, but the browser blocked WhatsApp. Open the company WhatsApp chat, attach the PDF, and press Send.");
     } catch (error) {
       setContractStatus(
         whatsappTab
-          ? `WhatsApp is open, but the PDF could not be created: ${error.message}`
-          : `The browser blocked WhatsApp and the PDF could not be created: ${error.message}`,
+          ? `WhatsApp is open, but the contract PDF could not be created: ${error.message}`
+          : `The browser blocked WhatsApp and the contract PDF could not be created: ${error.message}`,
         true
       );
     }
