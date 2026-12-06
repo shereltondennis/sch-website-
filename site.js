@@ -37,7 +37,30 @@ if (estimateForm) {
   });
 }
 
+const contractAccessForm = document.querySelector("#contract-access-form");
 const contractForm = document.querySelector("#contract-form");
+
+if (contractAccessForm && contractForm) {
+  const contractAccessCode = "sch-c";
+  const accessCodeInput = contractAccessForm.elements.namedItem("accessCode");
+  const accessStatus = document.querySelector("#contract-access-status");
+
+  contractAccessForm.addEventListener("submit", event => {
+    event.preventDefault();
+
+    if (accessCodeInput.value.trim().toLowerCase() !== contractAccessCode) {
+      accessStatus.textContent = "That code is not correct. Contact Smart Construction Hub for the correct code.";
+      accessStatus.dataset.error = "true";
+      return;
+    }
+
+    accessStatus.textContent = "";
+    accessStatus.dataset.error = "false";
+    contractAccessForm.hidden = true;
+    contractForm.hidden = false;
+    contractForm.elements.namedItem("contractNo").focus();
+  });
+}
 
 if (contractForm) {
   const contractStatus = document.querySelector("#contract-status");
@@ -46,7 +69,7 @@ if (contractForm) {
   const balance = document.querySelector("#contract-balance");
   const startDate = contractForm.elements.namedItem("startDate");
   const completionDate = contractForm.elements.namedItem("completionDate");
-  const shareButton = document.querySelector("#contract-whatsapp");
+  const contractSubmitButton = contractForm.querySelector('button[type="submit"]');
   const whatsappNumber = "231888827060";
   const formatMoney = amount => new Intl.NumberFormat("en-US", {
     style: "currency",
@@ -104,10 +127,11 @@ if (contractForm) {
       paymentMethod: formData.get("paymentMethod"),
       paymentOther: formData.get("paymentOther"),
       paymentGraceDays: formData.get("paymentGraceDays"),
-      paymentSchedule: formData.get("paymentSchedule"),
+      installmentAmount: Number(formData.get("installmentAmount")),
+      installmentIntervalDays: Number(formData.get("installmentIntervalDays")),
       attachments: formData.getAll("attachments"),
       otherAttachment: formData.get("otherAttachment"),
-      witnessName: formData.get("witnessName")
+      companyRepresentative: formData.get("companyRepresentative")
     };
   }
 
@@ -407,16 +431,26 @@ if (contractForm) {
     if (!window.PDFLib) {
       throw new Error("The PDF generation library did not load. Refresh the page and try again.");
     }
-    const logoResponse = await fetch("images/logo.png");
-    if (!logoResponse.ok) {
-      throw new Error("The company logo could not be loaded for the contract PDF.");
+    const logoImage = document.querySelector(".brand-logo");
+    if (!logoImage || !logoImage.complete || !logoImage.naturalWidth) {
+      throw new Error("The company logo has not loaded. Refresh the page and try again.");
     }
+    const logoCanvas = document.createElement("canvas");
+    logoCanvas.width = logoImage.naturalWidth;
+    logoCanvas.height = logoImage.naturalHeight;
+    const logoContext = logoCanvas.getContext("2d");
+    if (!logoContext) {
+      throw new Error("The company logo could not be prepared for the contract PDF.");
+    }
+    logoContext.drawImage(logoImage, 0, 0);
+    const logoBase64 = logoCanvas.toDataURL("image/png").split(",")[1];
+    const logoBytes = Uint8Array.from(atob(logoBase64), character => character.charCodeAt(0));
 
     const pdf = await PDFLib.PDFDocument.create();
     pdf.setTitle(`Construction Contract - ${data.clientName}`);
     pdf.setAuthor("Smart Construction Hub");
     pdf.setSubject("Construction contract");
-    const logo = await pdf.embedPng(await logoResponse.arrayBuffer());
+    const logo = await pdf.embedPng(logoBytes);
     const regularFont = await pdf.embedFont(PDFLib.StandardFonts.Helvetica);
     const boldFont = await pdf.embedFont(PDFLib.StandardFonts.HelveticaBold);
     const colors = {
@@ -559,18 +593,8 @@ if (contractForm) {
       const rowY = 605 - Math.floor(index / 2) * 42;
       drawContractAttachment(page3, number, label, checked, columnX, rowY, regularFont, boldFont, colors);
     });
-    drawContractField(page3, {
-      number: 28,
-      label: "Witness name",
-      value: data.witnessName || "Not provided",
-      x: 48,
-      y: 459,
-      width: 516,
-      height: 38
-    }, regularFont, boldFont, colors);
-
     drawContractSection(page3, "6. SIGNATURES (COMPLETE AFTER REVIEW)", 430, boldFont, colors);
-    page3.drawText("This contract is unsigned. The client and company should sign and date it after reviewing all pages.", {
+    page3.drawText("The company representative’s signature is included. The client should review and sign the contract.", {
       x: 48,
       y: 414,
       size: 7.5,
@@ -595,7 +619,7 @@ if (contractForm) {
       borderColor: colors.line,
       borderWidth: 0.8
     });
-    page3.drawText("CLIENT AND WITNESS", {
+    page3.drawText("CLIENT", {
       x: 60,
       y: 380,
       size: 8,
@@ -604,10 +628,8 @@ if (contractForm) {
     });
     drawPrintedSignatureField(page3, 3, "Client name", data.clientName, 60, 350, 226, regularFont, boldFont, colors);
     drawPrintedSignatureField(page3, 4, "Phone / WhatsApp", data.clientPhone, 60, 326, 226, regularFont, boldFont, colors);
-    drawPrintedSignatureField(page3, 28, "Witness name", data.witnessName, 60, 302, 226, regularFont, boldFont, colors);
     drawSignatureArea(page3, 29, "Client signature", 60, 257, 226, boldFont, colors);
     drawSignatureArea(page3, 30, "Client signing date", 60, 213, 226, boldFont, colors);
-    drawSignatureArea(page3, 33, "Witness signature", 60, 169, 226, boldFont, colors);
     page3.drawText("SMART CONSTRUCTION HUB", {
       x: 326,
       y: 380,
@@ -645,72 +667,74 @@ if (contractForm) {
 
   contractForm.elements.namedItem("contractDate").value = new Date().toISOString().slice(0, 10);
   updateContractAmounts();
+  window.drawContractTermPreview(getContractData());
+
+  const updateContractPreview = () => window.drawContractTermPreview(getContractData());
+  contractForm.addEventListener("input", updateContractPreview);
+  contractForm.addEventListener("change", updateContractPreview);
 
   contractForm.addEventListener("submit", async event => {
     event.preventDefault();
     validateContractDates();
     if (!contractForm.reportValidity()) return;
 
-    setContractStatus("Preparing your custom contract PDF...");
+    let whatsappTab = null;
+    contractSubmitButton.disabled = true;
+
     try {
-      const file = await createContractPdf(getContractData());
-      downloadFile(file);
-      setContractStatus("Your custom contract PDF has been downloaded. It is unsigned; review and sign it with the company.");
-    } catch (error) {
-      setContractStatus(`Unable to create the contract PDF: ${error.message}`, true);
-    }
-  });
+      const data = getContractData();
+      const message = contractMessage(data);
+      const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+      const sampleFile = new File([""], "contract-copy.pdf", { type: "application/pdf" });
+      const canShareFile = typeof navigator.share === "function"
+        && typeof navigator.canShare === "function"
+        && navigator.canShare({ files: [sampleFile] });
 
-  shareButton.addEventListener("click", async () => {
-    validateContractDates();
-    if (!contractForm.reportValidity()) return;
-
-    const data = getContractData();
-    const message = contractMessage(data);
-    const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
-    const sampleFile = new File([""], "contract-copy.pdf", { type: "application/pdf" });
-    const canShareFile = navigator.share
-      && navigator.canShare
-      && navigator.canShare({ files: [sampleFile] });
-
-    if (canShareFile) {
-      setContractStatus("Preparing your contract PDF for sharing...");
-      try {
-        const file = await createContractPdf(data);
-        await navigator.share({
-          files: [file],
-          title: "Smart Construction Hub contract",
-          text: message
-        });
-        setContractStatus("Choose WhatsApp in the share sheet, review the recipient, and press Send. The PDF remains unsigned.");
-      } catch (error) {
-        if (error.name === "AbortError") {
-          setContractStatus("Sharing was cancelled. Your contract has not been sent.");
-        } else {
-          setContractStatus(`Unable to share the contract PDF: ${error.message}`, true);
-        }
+      if (!canShareFile) {
+        whatsappTab = window.open(whatsappUrl, "_blank");
+        if (whatsappTab) whatsappTab.opener = null;
       }
-      return;
-    }
 
-    const whatsappTab = window.open(whatsappUrl, "_blank");
-    if (whatsappTab) whatsappTab.opener = null;
-    setContractStatus(whatsappTab
-      ? "WhatsApp opened with a message draft. Preparing the PDF; attach it and press Send."
-      : "Your browser blocked the WhatsApp tab. Preparing the PDF; allow pop-ups, then open the company WhatsApp chat to send it.");
-    try {
-      const file = await createContractPdf(data);
+      setContractStatus(canShareFile
+        ? "Preparing your contract PDF. A copy will download before the share sheet opens."
+        : whatsappTab
+          ? "Preparing your contract PDF and opening WhatsApp..."
+          : "Preparing your contract PDF. Your browser blocked WhatsApp; you can attach the downloaded copy manually.");
+
+      const file = await window.createSourceContractPdf(data);
       downloadFile(file);
+
+      if (canShareFile) {
+        setContractStatus("A copy was downloaded. In the share sheet, choose WhatsApp and send it to Smart Construction Hub (+231 888 827 060).");
+        try {
+          await navigator.share({
+            files: [file],
+            title: "Smart Construction Hub contract",
+            text: message
+          });
+          setContractStatus("The share sheet closed. Check WhatsApp to confirm it was sent. The client still needs to sign the contract.");
+        } catch (error) {
+          if (error.name === "AbortError") {
+            setContractStatus("Sharing was cancelled. A copy was downloaded, but it has not been sent.");
+          } else {
+            setContractStatus(`Your contract copy was downloaded, but sharing failed: ${error.message}. Send it to the company on WhatsApp manually.`, true);
+          }
+        }
+        return;
+      }
+
       setContractStatus(whatsappTab
-        ? "Your contract PDF has been downloaded and WhatsApp is open with a message draft. Attach it and press Send."
-        : "Your contract PDF has been downloaded, but the browser blocked WhatsApp. Open the company WhatsApp chat, attach the PDF, and press Send.");
+        ? "Your contract copy was downloaded. WhatsApp is open with a message draft; attach the PDF and press Send."
+        : "Your contract copy was downloaded, but the browser blocked WhatsApp. Open the company chat, attach the PDF, and press Send.");
     } catch (error) {
       setContractStatus(
         whatsappTab
           ? `WhatsApp is open, but the contract PDF could not be created: ${error.message}`
-          : `The browser blocked WhatsApp and the contract PDF could not be created: ${error.message}`,
+          : `Unable to create the contract PDF: ${error.message}`,
         true
       );
+    } finally {
+      contractSubmitButton.disabled = false;
     }
   });
 }

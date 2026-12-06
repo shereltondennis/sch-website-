@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 320" role="img" aria-labelledby="plan-title plan-description">
+  <title id="plan-title">3D three-bedroom family home concept</title>
+  <desc id="plan-description">An isometric cutaway concept showing three bedrooms, shared living and dining space, kitchen, and bathroom.</desc>
+  <rect width="500" height="320" fill="#f5f8fa"/>
+  <ellipse cx="250" cy="266" rx="205" ry="31" fill="#dfe7eb"/>
+  <path d="M60 160 250 265 250 292 60 187Z" fill="#b9c9d2"/>
+  <path d="M250 265 440 160 440 187 250 292Z" fill="#91a8b5"/>
+  <path d="M250 55 60 160 60 112 250 8Z" fill="#e5edf1" stroke="#31566d" stroke-width="3"/>
+  <path d="M250 55 440 160 440 112 250 8Z" fill="#c6d6df" stroke="#31566d" stroke-width="3"/>
+  <path d="M152 112 180 96 180 68 152 84Z" fill="#7fb2c8" stroke="#31566d" stroke-width="2"/>
+  <path d="M320 68 348 84 348 112 320 96Z" fill="#7fb2c8" stroke="#31566d" stroke-width="2"/>
+  <path d="M250 55 313.33 90 218.33 142.5 155 107.5Z" fill="#f8f2e7"/>
+  <path d="M313.33 90 376.67 125 281.67 177.5 218.33 142.5Z" fill="#f3eadb"/>
+  <path d="M376.67 125 440 160 345 212.5 281.67 177.5Z" fill="#f8f2e7"/>
+  <path d="M155 107.5 269 170.5 174 223 60 160Z" fill="#e7f0f5"/>
+  <path d="M269 170.5 307 191.5 212 244 174 223Z" fill="#e9f3ed"/>
+  <path d="M307 191.5 345 212.5 250 265 212 244Z" fill="#eaf0f6"/>
+  <path d="M250 55 440 160 250 265 60 160Z" fill="none" stroke="#16374f" stroke-width="5"/>
+  <path d="M313.33 90 218.33 142.5M376.67 125 281.67 177.5M155 107.5 345 212.5M269 170.5 174 223M307 191.5 212 244" fill="none" stroke="#31566d" stroke-width="4"/>
+  <g fill="#20445c" font-family="Arial, sans-serif" font-size="10" font-weight="700" text-anchor="middle">
+    <text x="237" y="105">BEDROOM 1</text>
+    <text x="295" y="137">BEDROOM 2</text>
+    <text x="355" y="168">BEDROOM 3</text>
+    <text x="169" y="167">LIVING / DINING</text>
+    <text x="241" y="203">KITCHEN</text>
+    <text x="277" y="226">BATH</text>
+  </g>
+  <text x="250" y="310" fill="#687c89" font-family="Arial, sans-serif" font-size="10" font-weight="700" letter-spacing="1.2" text-anchor="middle">3D CONCEPT · NOT TO SCALE</text>
+</svg>

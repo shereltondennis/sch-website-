@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 320" role="img" aria-labelledby="plan-title plan-description">
+  <title id="plan-title">3D four-bedroom home concept</title>
+  <desc id="plan-description">An isometric cutaway concept showing four bedrooms, shared living and dining space, kitchen, and bathroom.</desc>
+  <rect width="500" height="320" fill="#f5f8fa"/>
+  <ellipse cx="250" cy="266" rx="205" ry="31" fill="#dfe7eb"/>
+  <path d="M60 160 250 265 250 292 60 187Z" fill="#b9c9d2"/>
+  <path d="M250 265 440 160 440 187 250 292Z" fill="#91a8b5"/>
+  <path d="M250 55 60 160 60 112 250 8Z" fill="#e5edf1" stroke="#31566d" stroke-width="3"/>
+  <path d="M250 55 440 160 440 112 250 8Z" fill="#c6d6df" stroke="#31566d" stroke-width="3"/>
+  <path d="M152 112 180 96 180 68 152 84Z" fill="#7fb2c8" stroke="#31566d" stroke-width="2"/>
+  <path d="M320 68 348 84 348 112 320 96Z" fill="#7fb2c8" stroke="#31566d" stroke-width="2"/>
+  <path d="M250 55 297.5 81.25 202.5 133.75 155 107.5Z" fill="#f8f2e7"/>
+  <path d="M297.5 81.25 345 107.5 250 160 202.5 133.75Z" fill="#f3eadb"/>
+  <path d="M345 107.5 392.5 133.75 297.5 186.25 250 160Z" fill="#f8f2e7"/>
+  <path d="M392.5 133.75 440 160 345 212.5 297.5 186.25Z" fill="#f3eadb"/>
+  <path d="M155 107.5 250 160 155 212.5 60 160Z" fill="#e7f0f5"/>
+  <path d="M250 160 297.5 186.25 202.5 238.75 155 212.5Z" fill="#e9f3ed"/>
+  <path d="M297.5 186.25 345 212.5 250 265 202.5 238.75Z" fill="#eaf0f6"/>
+  <path d="M250 55 440 160 250 265 60 160Z" fill="none" stroke="#16374f" stroke-width="5"/>
+  <path d="M297.5 81.25 202.5 133.75M345 107.5 250 160M392.5 133.75 297.5 186.25M155 107.5 345 212.5M297.5 186.25 202.5 238.75" fill="none" stroke="#31566d" stroke-width="4"/>
+  <g fill="#20445c" font-family="Arial, sans-serif" font-size="9" font-weight="700" text-anchor="middle">
+    <text x="226" y="97">BEDROOM 1</text>
+    <text x="274" y="123">BEDROOM 2</text>
+    <text x="321" y="150">BEDROOM 3</text>
+    <text x="369" y="176">BEDROOM 4</text>
+    <text x="155" y="164">LIVING / DINING</text>
+    <text x="226" y="202">KITCHEN</text>
+    <text x="274" y="229">BATH</text>
+  </g>
+  <text x="250" y="310" fill="#687c89" font-family="Arial, sans-serif" font-size="10" font-weight="700" letter-spacing="1.2" text-anchor="middle">3D CONCEPT · NOT TO SCALE</text>
+</svg>
